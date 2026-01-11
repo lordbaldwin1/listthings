@@ -1,17 +1,22 @@
-import { z } from "zod";
+import FormHeader from "./_components/form-header";
+import LoginForm from "./_components/login-form";
+import RegisterForm from "./_components/register-form";
+
 
 export default function LoginPage() {
-  async function createUser(formData: FormData) {
-    "use server";
-
-    const rawFormData = {
-      email: formData.get("email"),
-      password: formData.get("password"),
-    }
-  }
   return (
-    <div>
-      <h1>hello world</h1>
+    <div className="flex min-h-svh w-full flex-col items-center justify-center">
+      <div className="w-full max-w-3xl space-y-8"> 
+        <div>
+          <FormHeader title="Login" />
+          <LoginForm />
+        </div>
+
+        <div className="border-t pt-8">
+          <FormHeader title="Create Account" />
+          <RegisterForm />
+        </div>
+      </div>
     </div>
   )
 }

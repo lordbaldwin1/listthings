@@ -22,92 +22,94 @@ import z from "zod";
 
 type UserResponse = Omit<User, "hashedPassword">;
 
-export const RegisterSchema = z.object({
+export const CreateUserSchema = z.object({
   email: z.string().email("Invalid email address").trim(),
   password: z
     .string()
-    .min(8, "Password must be at least 8 characters")
+    .min(8, "Password must be at least 8 characters.")
     .regex(/[A-Z]/, {
-      message: "Password must contain at least one uppercase letter"
+      message: "Password must contain at least one uppercase letter."
     })
     .regex(/[^a-zA-Z0-9]/, {
-      message: "Password must contain at least one special character"
+      message: "Password must contain at least one special character."
     }),
 });
 
+export const LoginUserSchema = z.object({
+  email: z.string().email().trim(),
+  password: z.string(),
+});
+
 export async function handlerUsersCreate(req: Request, res: Response) {
-  const validationResult = RegisterSchema.safeParse(req.body);
-  if (!validationResult.success) {
-    const errors = validationResult.error.flatten().fieldErrors;
+  const parsedBody = CreateUserSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    const errors = parsedBody.error.flatten().fieldErrors;
     return res.status(400).send({
+      message: "Failed to create your account.",
       errors: errors,
-      message: "Validation failed",
     })
   }
 
-  const { email, password } = validationResult.data;
-  const hashedPassword = await hashPassword(password);
-  const user = await insertUser({
-    email: email,
-    hashedPassword: hashedPassword,
-  });
-  if (!user) {
-    throw new Error("Error: Failed to create user, user may already exist");
-  }
+  try {
+    const { email, password } = parsedBody.data;
+    const hashedPassword = await hashPassword(password);
+    const user = await insertUser({
+      email: email,
+      hashedPassword: hashedPassword,
+    });
+    if (!user) {
+      return res.status(409).send({ message: "A user with this email already exists." });
+    }
 
-  res.status(201).send({ message: "User successfully created" });
+    return res.status(201).send({ message: "User successfully created!" });
+  } catch (e) {
+    return res.status(500).send({ message: "An internal server error occurred." });
+  }
 }
 
 export async function handlerLogin(req: Request, res: Response) {
-  type Parameters = {
-    email: string;
-    password: string;
-  };
-
-  const params: Parameters = req.body;
-  if (!params.email || !params.password) {
-    throw new BadRequestError("Error: Missing required fields");
+  const parsedBody = LoginUserSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    return res.status(409).send({
+      message: "You must enter both an email and password."
+    });
   }
+  const { email, password } = parsedBody.data;
 
-  const user = await selectUserByEmail(params.email);
-  if (!user) {
-    throw new UnauthorizedError("Error: Incorrect email or password");
+  try {
+    const user = await selectUserByEmail(email);
+    if (!user) {
+      return res.status(401).send({ message: "Incorrect email or password." });
+    }
+
+    if ((await checkPasswordHash(password, user.hashedPassword)) === false) {
+      return res.status(401).send({ message: "Incorrect email or password." });
+    }
+
+    const token = signJWT(user.id, config.jwtSecret);
+    const refreshToken = makeRefreshToken();
+    const dbRefreshToken = await saveRefreshToken(user.id, refreshToken);
+    if (!dbRefreshToken) {
+      return res.status(401).send({ message: "Failed to save refresh token."});
+    }
+
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: config.environment === "production",
+      sameSite: "strict",
+      maxAge: SEVEN_DAYS,
+    });
+    res.cookie("accessToken", token, {
+      httpOnly: true,
+      secure: config.environment === "production",
+      sameSite: "strict",
+      maxAge: config.jwtDefaultDuration,
+    })
+
+    return res.status(201).send({ message: "User successfully logged in!" });
+  } catch (e) {
+    return res.status(500).send({ message: "An unknown error has occured, please try again later." })
   }
-
-  if (
-    (await checkPasswordHash(params.password, user.hashedPassword)) === false
-  ) {
-    throw new UnauthorizedError("Incorrect email or password");
-  }
-
-  const token = signJWT(user.id, config.jwtSecret);
-  const refreshToken = makeRefreshToken();
-  const dbRefreshToken = await saveRefreshToken(user.id, refreshToken);
-  if (!dbRefreshToken) {
-    throw new UnauthorizedError("No refresh token");
-  }
-
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: config.environment === "production",
-    sameSite: "strict",
-    maxAge: SEVEN_DAYS,
-  });
-  res.cookie("accessToken", token, {
-    httpOnly: true,
-    secure: config.environment === "production",
-    sameSite: "strict",
-    maxAge: config.jwtDefaultDuration,
-  })
-
-  res.header("Content-Type", "application/json");
-  const response: UserResponse = {
-    id: user.id,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    email: user.email,
-  };
-  res.status(200).send(response);
 }
 
 export async function handlerRefreshJWT(req: Request, res: Response) {
