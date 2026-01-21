@@ -5,7 +5,8 @@ import { UnauthorizedError } from "../../error";
 import { randomBytes } from "node:crypto";
 
 export const ONE_HOUR_IN_SECONDS = 60*60;
-export const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+export const ONE_HOUR_IN_MS = ONE_HOUR_IN_SECONDS * 1000;
+export const SEVEN_DAYS_IN_MS = 7 * 24 * 60 * 60 * 1000;
 export const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const TOKEN_ISSUER = "jwt-auth";
 type Payload = Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">;

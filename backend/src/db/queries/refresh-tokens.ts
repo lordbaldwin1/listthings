@@ -1,4 +1,4 @@
-import { SEVEN_DAYS } from "../../api/auth/auth";
+import { SEVEN_DAYS_IN_MS } from "../../api/auth/auth";
 import { db } from "../index.js";
 import { refreshTokens, users } from "../schema.js";
 import { and, eq, gt, isNull } from "drizzle-orm";
@@ -10,7 +10,7 @@ export async function saveRefreshToken(userID: string, token: string) {
     .values({
       userId: userID,
       token: token,
-      expiresAt: new Date(Date.now() + SEVEN_DAYS),
+      expiresAt: new Date(Date.now() + SEVEN_DAYS_IN_MS),
       revokedAt: null,
     })
     .returning();

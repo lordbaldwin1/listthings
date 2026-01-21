@@ -1,4 +1,4 @@
-"use server";
+"use client";
 
 import { env } from "~/env";
 
@@ -11,10 +11,8 @@ export type LoginUserActionState =
   | { status: "IDLE" }
   | { status: "SUCCESS" | "ERROR"; message: string; email?: string; }
 
-
-export async function createUserAction(_prevState: any, formData: FormData): Promise<CreateUserActionState> {
-  const email = formData.get("email") as string;
-  const rawData = Object.fromEntries(formData);
+export async function createUser(data: { email: string; password: string }): Promise<CreateUserActionState> {
+  const { email } = data;
 
   try {
     const response = await fetch(`${env.NEXT_PUBLIC_API_URL}/api/users/create`, {
@@ -23,10 +21,10 @@ export async function createUserAction(_prevState: any, formData: FormData): Pro
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(rawData),
+      body: JSON.stringify(data),
     });
 
-    const result = await response.json(); // not type safe
+    const result = await response.json();
 
     if (!response.ok) {
       return {
@@ -43,9 +41,8 @@ export async function createUserAction(_prevState: any, formData: FormData): Pro
   }
 }
 
-export async function loginUserAction(_prevState: any, formData: FormData): Promise<LoginUserActionState> {
-  const email = formData.get("email") as string;
-  const rawData = Object.fromEntries(formData);
+export async function loginUser(data: { email: string; password: string }): Promise<LoginUserActionState> {
+  const { email } = data;
 
   try {
     const response = await fetch(`${env.NEXT_PUBLIC_API_URL}/api/users/login`, {
@@ -54,10 +51,10 @@ export async function loginUserAction(_prevState: any, formData: FormData): Prom
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(rawData),
+      body: JSON.stringify(data),
     });
 
-    const result = await response.json(); // not type safe
+    const result = await response.json();
 
     if (!response.ok) {
       return {
@@ -69,7 +66,6 @@ export async function loginUserAction(_prevState: any, formData: FormData): Prom
 
     return { status: "SUCCESS", message: result.message };
   } catch (e) {
-    console.log("failing in action");
     return { status: "ERROR", message: "An unknown error has occurred, please try again later.", email: email }
   }
 }

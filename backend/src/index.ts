@@ -27,7 +27,7 @@ app.post("/api/users/login", (req, res, next) => {
 app.get("/api/users/auth", (req, res, next) => {
   Promise.resolve(handlerGetUser(req, res).catch(next));
 });
-app.post("/api/users/refresh", (req, res, next) => {
+app.post("/api/users/refresh-token", (req, res, next) => {
   Promise.resolve(handlerRefreshJWT(req, res).catch(next));
 });
 app.post("/api/users/logout", (req, res, next) => {

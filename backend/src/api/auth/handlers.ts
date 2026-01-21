@@ -14,7 +14,7 @@ import {
   signJWT,
   makeRefreshToken,
   verifyJWT,
-  SEVEN_DAYS,
+  SEVEN_DAYS_IN_MS,
 } from "./auth";
 import { config } from "../../config.js";
 import { getUserByRefreshToken, revokeRefreshToken, saveRefreshToken } from "../../db/queries/refresh-tokens"
@@ -97,13 +97,13 @@ export async function handlerLogin(req: Request, res: Response) {
       httpOnly: true,
       secure: config.environment === "production",
       sameSite: "strict",
-      maxAge: SEVEN_DAYS,
+      maxAge: SEVEN_DAYS_IN_MS,
     });
     res.cookie("accessToken", token, {
       httpOnly: true,
       secure: config.environment === "production",
       sameSite: "strict",
-      maxAge: config.jwtDefaultDuration,
+      maxAge: config.cookieDefaultDuration,
     })
 
     return res.status(201).send({ message: "User successfully logged in!" });
@@ -131,9 +131,16 @@ export async function handlerRefreshJWT(req: Request, res: Response) {
     httpOnly: true,
     secure: config.environment === "production",
     sameSite: "strict",
-    maxAge: config.jwtDefaultDuration,
-  })
-  res.status(200).end();
+    maxAge: config.cookieDefaultDuration,
+  });
+
+  const body: UserResponse = {
+    id: user.id,
+    email: user.email,
+    updatedAt: user.updatedAt,
+    createdAt: user.createdAt,
+  }
+  res.status(200).send(body);
 }
 
 export async function handlerRevokeRefreshToken(req: Request, res: Response) {
@@ -196,7 +203,6 @@ export async function handlerGetUser(req: Request, res: Response) {
 
   const user = await selectUserByID(userID);
   if (!user) {
-    console.log("here");
     throw new Error("User does not exist");
   }
 

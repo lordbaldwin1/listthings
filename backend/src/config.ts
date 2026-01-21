@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { ONE_HOUR_IN_SECONDS } from "./api/auth/auth";
+import { ONE_HOUR_IN_MS, ONE_HOUR_IN_SECONDS } from "./api/auth/auth";
 
 type Config = {
   baseURL: string;
@@ -7,6 +7,7 @@ type Config = {
   environment: string;
   databaseURL: string;
   jwtDefaultDuration: number;
+  cookieDefaultDuration: number;
   jwtSecret: string;
   clientURL: string;
 }
@@ -25,6 +26,7 @@ export const config: Config = {
   environment: envOrThrow("NODE_ENV"),
   databaseURL: envOrThrow("DATABASE_URL"),
   jwtDefaultDuration: ONE_HOUR_IN_SECONDS,
+  cookieDefaultDuration: ONE_HOUR_IN_MS,
   jwtSecret: envOrThrow("JWT_SECRET"),
   clientURL: envOrThrow("CLIENT_URL"),
 }
